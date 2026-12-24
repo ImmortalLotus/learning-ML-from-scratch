@@ -4,14 +4,17 @@ raw_data = [
     (35, 3.8, 175_000), (80, 2.0, 440_000), (95, 0.8, 560_000),
     (50, 4.5, 210_000), (60, 1.5, 355_000), (110, 1.0, 620_000),
     (45, 2.5, 250_000), (72, 0.4, 450_000), (88, 3.2, 420_000),
+    # Real high-value outliers (e.g., prime-location penthouses)
+    (115, 0.2, 1_450_000),
+    (120, 0.3, 1_600_000),
 ]
 
-n=12
+n=14
 size_w=0
 subway_w=0
-learning_rate=0.1
+learning_rate=0.01
 
-max_epoch=1000
+max_epoch=10000
 
 treated_data=[]
 for size,subway,price in raw_data:
@@ -37,11 +40,9 @@ for epoch in range(max_epoch):
     subway_w-=gradient_subway_w*learning_rate* (2 / n)
 
 
-print(size_w)
-print(subway_w)
 
-random_size=100
-random_subway=17
+random_size=115
+random_subway=0.2
 
 prediction= size_w*random_size/100+subway_w*random_subway
 print(prediction*100_000)
