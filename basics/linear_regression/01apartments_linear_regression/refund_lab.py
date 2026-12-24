@@ -9,7 +9,6 @@ raw_data = [
 n=12
 size_w=0
 subway_w=0
-b_w=0
 learning_rate=0.1
 
 max_epoch=1000
@@ -24,28 +23,25 @@ print(treated_data)
 
 for epoch in range(max_epoch):        
     #reset gradients every epoch
-    gradient_size_w,gradient_subway_w, gradient_b_w=0.0,0.0,0.0
+    gradient_size_w,gradient_subway_w=0.0,0.0
 
     for size,subway,value in treated_data:
-        prediction= size_w*size+subway_w*subway+b_w
+        prediction= size_w*size+subway_w*subway
         error=prediction-value
 
         gradient_size_w+=error*size
         gradient_subway_w+=error*subway
-        gradient_b_w+=error
 
 
     size_w-=gradient_size_w*learning_rate* (2 / n)
     subway_w-=gradient_subway_w*learning_rate* (2 / n)
-    b_w-=gradient_b_w*learning_rate* (2 / n)
 
 
 print(size_w)
 print(subway_w)
-print(b_w)
 
-random_size=900
-random_subway=10
+random_size=100
+random_subway=17
 
-prediction= size_w*random_size/100+subway_w*random_subway+b_w
+prediction= size_w*random_size/100+subway_w*random_subway
 print(prediction*100_000)
