@@ -30,6 +30,7 @@ for meters,age,downtown,industrial,suburb,price in pivoted:
 
 meters_weight=0.0
 age_weight=0.0
+age_squared_weight=0.0
 downtown_weight=0.0
 industrial_weight=0.0
 suburb_weight=0.0
@@ -37,22 +38,25 @@ suburb_weight=0.0
 for i in range(max_epochs):
     meters_weight_gradient=0.0
     age_weight_gradient=0.0
+    age_squared_weight_gradient=0.0
     downtown_weight_gradient=0.0
     industrial_weight_gradient=0.0
     suburb_weight_gradient=0.0
 
     for meters,age,downtown,industrial,suburb,price in cleaned_up:
-        prediction=meters_weight*meters+age_weight*(age**2)+downtown_weight*downtown+industrial_weight*industrial+suburb_weight*suburb
+        prediction=meters_weight*meters+age_weight*age+age_squared_weight*(age**2)+downtown_weight*downtown+industrial_weight*industrial+suburb_weight*suburb
         error=prediction-price
 
         meters_weight_gradient+=error*meters
-        age_weight_gradient+=error*(age**2)
+        age_weight_gradient+=error*age
+        age_squared_weight_gradient+=error*(age**2)
         downtown_weight_gradient+=error*downtown
         industrial_weight_gradient+=error*industrial
         suburb_weight_gradient+=error*suburb
 
     meters_weight-=meters_weight_gradient*learning_rate*(2/n)
     age_weight-=age_weight_gradient*learning_rate*(2/n)
+    age_squared_weight-=age_squared_weight_gradient*learning_rate*(2/n)
     downtown_weight-=downtown_weight_gradient*learning_rate*(2/n)
     industrial_weight-=industrial_weight_gradient*learning_rate*(2/n)
     suburb_weight-=suburb_weight_gradient*learning_rate*(2/n)
@@ -63,6 +67,6 @@ downtown=0
 industrial=0
 suburb=1
 
-prediction=meters_weight*meters/100+age_weight*((age/100)**2)+downtown_weight*downtown+industrial_weight*industrial+suburb_weight*suburb
-print(meters_weight,age_weight,downtown_weight,industrial_weight,suburb_weight)
+prediction=meters_weight*meters/100+age_weight*age/100+age_squared_weight*((age/100)**2)+downtown_weight*downtown+industrial_weight*industrial+suburb_weight*suburb
+print(meters_weight,age_weight,age_squared_weight,downtown_weight,industrial_weight,suburb_weight)
 print(prediction*100)

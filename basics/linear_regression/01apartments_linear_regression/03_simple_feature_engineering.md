@@ -175,7 +175,7 @@ print(prediction*100)
 
 ---
 
-Did you notice anything weird? Well possibly no, so let me make it clear for you - our current model is not considering age properly - if you look with your human eyes at our raw data, you will notice that the age data follows a bellcurve - older and newer buildings are worth more. Well then - how do we model this, since its not a linear properly? Well well . Just square age.
+Did you notice anything weird? Well possibly no, so let me make it clear for you - our current model is not considering age properly - if you look with your human eyes at our raw data, you will notice that the age data follows a U shape - older and newer buildings are worth more. Well then - how do we model this, since its not a linear properly? Well well . Just square age.
 
 So prediction becomes 
 
@@ -300,3 +300,148 @@ wow shocker huh? Lets plot that prediction function - this time not just for fun
 ```
 
 IT BENDS. Isn't that cool. So now you can observe what happens to the prediction function when we add features on different exponents.
+
+---
+
+But theres a bit of an oopsie here - when modelling stuff like age where the bottom of it's U shape may be 0, we can't just slap age\*\*2, we need to keep age and age². age will control the left/right sliding of the weights, and age² will control the bending of the value as the ages go into the extremes.
+
+```python
+raw_data = [
+    (50,  2, "downtown",   385),
+    (65,  5, "suburb",     352),
+    (70, 12, "industrial", 304),
+    (55, 25, "downtown",   340),
+    (80, 30, "suburb",     362),
+    (60, 35, "industrial", 240),
+    (75, 45, "downtown",   435),
+    (50, 55, "suburb",     292),
+    (85, 65, "industrial", 435),
+    (60, 75, "downtown",   525),
+    (70, 80, "suburb",     518),
+    (90, 10, "downtown",   510),
+]
+n=len(raw_data)
+learning_rate=0.1
+max_epochs=10000
+
+categories=sorted(set(row[2] for row in raw_data))
+
+pivoted = [
+    (meters, age, *(int(neighborhood == cat) for cat in categories), price)
+    for meters, age, neighborhood, price in raw_data
+]
+
+cleaned_up=[]
+for meters,age,downtown,industrial,suburb,price in pivoted:
+    cleaned_up.append((meters/100,age/100,downtown,industrial,suburb,price/100))
+
+meters_weight=0.0
+age_weight=0.0
+age_squared_weight=0.0
+downtown_weight=0.0
+industrial_weight=0.0
+suburb_weight=0.0
+
+for i in range(max_epochs):
+    meters_weight_gradient=0.0
+    age_weight_gradient=0.0
+    age_squared_weight_gradient=0.0
+    downtown_weight_gradient=0.0
+    industrial_weight_gradient=0.0
+    suburb_weight_gradient=0.0
+
+    for meters,age,downtown,industrial,suburb,price in cleaned_up:
+        prediction=meters_weight*meters+age_weight*age+age_squared_weight*(age**2)+downtown_weight*downtown+industrial_weight*industrial+suburb_weight*suburb
+        error=prediction-price
+
+        meters_weight_gradient+=error*meters
+        age_weight_gradient+=error*age
+        age_squared_weight_gradient+=error*(age**2)
+        downtown_weight_gradient+=error*downtown
+        industrial_weight_gradient+=error*industrial
+        suburb_weight_gradient+=error*suburb
+
+    meters_weight-=meters_weight_gradient*learning_rate*(2/n)
+    age_weight-=age_weight_gradient*learning_rate*(2/n)
+    age_squared_weight-=age_squared_weight_gradient*learning_rate*(2/n)
+    downtown_weight-=downtown_weight_gradient*learning_rate*(2/n)
+    industrial_weight-=industrial_weight_gradient*learning_rate*(2/n)
+    suburb_weight-=suburb_weight_gradient*learning_rate*(2/n)
+
+meters=80
+age=30
+downtown=0
+industrial=0
+suburb=1
+
+prediction=meters_weight*meters/100+age_weight*age/100+age_squared_weight*((age/100)**2)+downtown_weight*downtown+industrial_weight*industrial+suburb_weight*suburb
+print(meters_weight,age_weight,age_squared_weight,downtown_weight,industrial_weight,suburb_weight)
+print(prediction*100)
+```
+
+---
+
+Ok. Theeere we go - it got a bit more precise. Or did it? Let's plot error in relation to age, from base (just age) to squared(age²) to squared+base(age+age²)
+
+```
+      ▲  error (thousands), using age      ● = real apartment
+      │
+ +60  ┤                                           ..●....
+      │                         ●...:●..     ..:'''     '''':.●
+ +40  ┤                       .:'      '':●:''                ':.
+      │                     .:'                                 ':.
+ +20  ┤                   .:'                                     ':
+      │                 .:'                                        ':.
+   0  ┤┼───────────────.:──┼───────────────────┼───────────────────┼─':.───────────────┼─▶ age
+      │          ●   .:'                                               '●.
+ -20  ┤        .:':.:'                                                   '':..
+      │     .:''   ●                                                         '':..
+ -40  ┤    :●                                                                    '●.
+      │  .:'                                                                       '':.
+ -60  ┤  ●                                                                            '●
+      │
+       0                  20                  40                  60                  80
+
+      ▲  error (thousands), using age²      ● = real apartment
+      │
+ +60  ┤
+      │                                            .●..
+ +40  ┤                                       ...:''  ''''':..●.
+      │                        .●''''●:...●.:''                ':.
+ +20  ┤                     .:''                                 '':.
+      │                   .:'                                       ':.
+   0  ┤┼────────────────.:'┼───────────────────┼───────────────────┼───'●...───────────┼─▶ age
+      │              ..:'                                                  '''':..●
+ -20  ┤        .:●:.:'                                                            '':.
+      │      .:'   ●                                                                 ''●
+ -40  ┤   .:●'
+      │  ●'
+ -60  ┤
+      │
+       0                  20                  40                  60                  80
+
+      ▲  error (thousands), using age + age²      ● = real apartment
+      │
+ +60  ┤
+      │
+ +40  ┤
+      │
+ +20  ┤
+      │
+   0  ┤┼─●..●....●.●.:''''''''''●''':●.:''●'''''''''●'''''''''●''''':...●.........●...:●─▶ age
+      │
+ -20  ┤
+      │
+ -40  ┤
+      │
+ -60  ┤
+      │
+       0                  20                  40                  60                  80
+```
+
+
+So now we can see that as we tuned our feature more correctly with regards to age, our model got more and more precise! 
+
+---
+
+Ok this is it for initial feature engineering. Somewhat of a more practical one as you can see.
