@@ -4,6 +4,7 @@ So now we have seen that bias matters, MSE and MAE as examples of loss functions
 
 Lets say this is our raw data
 
+```python
 # (size_m2, building_age_years, neighborhood, price_thousands)
 # Real world: brand-new buildings are expensive, ~30-year-old buildings are the cheapest
 # (dated, not historic), and 60+ year-old historic buildings get expensive again.
@@ -21,6 +22,9 @@ raw_data = [
     (70, 80, "suburb",     518),
     (90, 10, "downtown",   510),
 ]
+```
+
+---
 
 Here we have some interesting things to think about. First of which: how do we model categorical data into a number? Let's start with that, because that is actually simple data treatment, and then let's see what our predicition function chart looks like afterwards, just for funsies
 
@@ -29,6 +33,7 @@ You may thing - 'ah it's simple I just gotta turn those into an index based on t
 If you do that, given that these are inputs that will have a weight on them, you basically said that downtown=3 so downtown has more contributing value, which 1- not up to you to decide, this is Machine Learning, not Human Mistakes, and 2- will pollute the final results. Instead, we want to model the problem in a more intelligent format- either you are in a given category or NOT. If you are intelligent enough, you may see where this is going - it is either 0 or 1, True or False, yadayada. So we do: 
 
 
+```python
 categories=sorted(set(row[2] for row in raw_data))
 
 pivoted = [
@@ -37,12 +42,15 @@ pivoted = [
 ]
 
 print(pivoted)
+```
 
 . Ngl I had too google that out - too used to polars QOL but for now I'm trying to keep it python only to torture myself like the og guys which probably had it somewhat worse than me (imagine using C++ for anything 🤢 - hope I don't suffer from my statement, but asof Dec 2026 its looking closer and closer that LLMs will just write bytecode or something before I get good enough to have serious ML contribs so not too worried.). Well anyways rant over. You can see that doing that is stupid simple.
 
+---
+
 So now lets say our prediction function is this : 
 
-prediction=w1*meters+w2*age+w3*suburb+w4*downtown+w5*industrial
+prediction=w1\*meters+w2\*age+w3\*suburb+w4\*downtown+w5\*industrial
 
 Lets look at the plot of that for funsies:
 
@@ -90,6 +98,8 @@ Lets look at the plot of that for funsies:
 ```
 
 Ok - stacked planes. Thats cool right? No particular reason to plot this. I just think it looks neat.
+
+---
 
 Now moving ahead, lets build the full thing and run some predictions-
 
@@ -163,15 +173,18 @@ print(meters_weight,age_weight,downtown_weight,industrial_weight,suburb_weight)
 print(prediction*100)
 ```
 
+---
+
 Did you notice anything weird? Well possibly no, so let me make it clear for you - our current model is not considering age properly - if you look with your human eyes at our raw data, you will notice that the age data follows a bellcurve - older and newer buildings are worth more. Well then - how do we model this, since its not a linear properly? Well well . Just square age.
 
 So prediction becomes 
 
-prediction=meters_weight*meters+age_weight*age²+downtown_weight*downtown+industrial_weight*industrial+suburb_weight*suburb
+prediction=meters_weight\*meters+age_weight\*age²+downtown_weight\*downtown+industrial_weight\*industrial+suburb_weight\*suburb
 
 Shocker right. This is something that is commonly used in feature engineering when we know the structure of our properties.
 
 
+```python
 raw_data = [
     (50,  2, "downtown",   385),
     (65,  5, "suburb",     352),
@@ -239,6 +252,7 @@ suburb=1
 prediction=meters_weight*meters/100+age_weight*((age/100)**2)+downtown_weight*downtown+industrial_weight*industrial+suburb_weight*suburb
 print(meters_weight,age_weight,downtown_weight,industrial_weight,suburb_weight)
 print(prediction*100)
+```
 
 wow shocker huh? Lets plot that prediction function - this time not just for funsies but for learning!
 
